@@ -176,10 +176,10 @@ static void entry_refresh(TrgPrefs *prefs, void *wdp)
     gchar *value = trg_prefs_get_string(prefs, wd->key, wd->flags);
 
     if (value) {
-        gtk_entry_set_text(GTK_ENTRY(wd->widget), value);
+        gtk_editable_set_text(GTK_EDITABLE(wd->widget), value);
         g_free(value);
     } else {
-        gtk_entry_set_text(GTK_ENTRY(wd->widget), "");
+        gtk_editable_set_text(GTK_EDITABLE(wd->widget), "");
     }
 }
 
@@ -187,7 +187,7 @@ static void entry_save(TrgPrefs *prefs, void *wdp)
 {
     trg_pref_widget_desc *wd = (trg_pref_widget_desc *)wdp;
 
-    trg_prefs_set_string(prefs, wd->key, gtk_entry_get_text(GTK_ENTRY(wd->widget)), wd->flags);
+    trg_prefs_set_string(prefs, wd->key, gtk_editable_get_text(GTK_EDITABLE(wd->widget)), wd->flags);
 }
 
 static GtkWidget *trgp_entry_new(TrgPreferencesDialog *dlg, gchar *key, int flags)
@@ -294,7 +294,8 @@ static void notebook_toggled_cb(GtkToggleButton *b, gpointer data)
 static void trgp_double_special_dependent(GtkWidget *widget, gpointer data)
 {
     TrgPreferencesDialogPrivate *priv
-        = TRG_PREFERENCES_DIALOG_GET_PRIVATE(gtk_widget_get_toplevel(widget));
+        = TRG_PREFERENCES_DIALOG_GET_PRIVATE(
+            gtk_widget_get_ancestor(widget, TRG_TYPE_PREFERENCES_DIALOG));
     gtk_widget_set_sensitive(
         GTK_WIDGET(data),
         gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(widget))
@@ -430,13 +431,14 @@ static void name_changed_cb(GtkWidget *w, gpointer data)
     model = gtk_combo_box_get_model(combo);
 
     if (gtk_combo_box_get_active_iter(combo, &iter)) {
-        gtk_list_store_set(GTK_LIST_STORE(model), &iter, 1, gtk_entry_get_text(GTK_ENTRY(w)), -1);
+        gtk_list_store_set(GTK_LIST_STORE(model), &iter, 1,
+                           gtk_editable_get_text(GTK_EDITABLE(w)), -1);
     }
 }
 
 static void del_profile_cb(GtkWidget *w, gpointer data)
 {
-    GtkWidget *win = gtk_widget_get_toplevel(w);
+    GtkWidget *win = GTK_WIDGET(gtk_widget_get_root(w));
     TrgPreferencesDialogPrivate *priv = TRG_PREFERENCES_DIALOG_GET_PRIVATE(win);
     TrgPrefs *prefs = priv->prefs;
     GtkComboBox *combo = GTK_COMBO_BOX(data);
@@ -455,7 +457,7 @@ static void del_profile_cb(GtkWidget *w, gpointer data)
 
 static void add_profile_cb(GtkWidget *w, gpointer data)
 {
-    GtkWidget *win = gtk_widget_get_toplevel(w);
+    GtkWidget *win = GTK_WIDGET(gtk_widget_get_root(w));
     TrgPreferencesDialogPrivate *priv = TRG_PREFERENCES_DIALOG_GET_PRIVATE(win);
     GtkComboBox *combo = GTK_COMBO_BOX(data);
     GtkTreeModel *profileModel = gtk_combo_box_get_model(combo);

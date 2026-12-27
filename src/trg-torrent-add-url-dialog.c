@@ -70,7 +70,7 @@ static void trg_torrent_add_url_response_cb(TrgTorrentAddUrlDialog *dlg, gint re
 
     if (res_id == GTK_RESPONSE_ACCEPT) {
         JsonNode *request;
-        const gchar *entryText = gtk_entry_get_text(GTK_ENTRY(priv->urlEntry));
+        const gchar *entryText = gtk_editable_get_text(GTK_EDITABLE(priv->urlEntry));
 
         if (g_str_has_prefix(entryText, "magnet:") && !has_dht_support(dlg))
             show_dht_not_enabled_warning(dlg);
@@ -86,7 +86,8 @@ static void trg_torrent_add_url_response_cb(TrgTorrentAddUrlDialog *dlg, gint re
 static void url_entry_changed(GtkWidget *w, gpointer data)
 {
     TrgTorrentAddUrlDialogPrivate *priv = TRG_TORRENT_ADD_URL_DIALOG_GET_PRIVATE(data);
-    gtk_widget_set_sensitive(priv->addButton, gtk_entry_get_text_length(GTK_ENTRY(w)) > 0);
+    gtk_widget_set_sensitive(priv->addButton,
+                             g_utf8_strlen(gtk_editable_get_text(GTK_EDITABLE(w)), -1) > 0);
 }
 
 static void url_entry_activate(GtkWidget *w, gpointer data)
@@ -98,8 +99,8 @@ static void clipboard_text_received(GtkClipboard *w, const char *text, void *tex
 {
     if (text && g_regex_match_simple("^(https?|magnet):", text, 0, 0)) {
         GtkEntry *e = GTK_ENTRY(text_widget);
-        if (g_strcmp0("", gtk_entry_get_text(e)) == 0) {
-            gtk_entry_set_text(e, text);
+        if (g_strcmp0("", gtk_editable_get_text(GTK_EDITABLE(e))) == 0) {
+            gtk_editable_set_text(GTK_EDITABLE(e), text);
         }
     }
 }

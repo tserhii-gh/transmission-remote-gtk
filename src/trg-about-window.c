@@ -27,15 +27,16 @@
 GtkWidget *trg_about_window_new(GtkWindow *parent)
 {
     GtkWidget *dialog;
-    GdkPixbuf *logo;
+    GdkPaintable *logo;
     const gchar *trgAuthors[] = { "Alan Fitton <alan@eth0.org.uk>", NULL };
 
     dialog = gtk_about_dialog_new();
     gtk_window_set_transient_for(GTK_WINDOW(dialog), parent);
     gtk_window_set_destroy_with_parent(GTK_WINDOW(dialog), TRUE);
 
-    logo = gtk_icon_theme_load_icon(gtk_icon_theme_get_default(), PACKAGE_NAME, 48,
-                                    GTK_ICON_LOOKUP_USE_BUILTIN, NULL);
+    logo = GDK_PAINTABLE(gtk_icon_theme_lookup_icon(
+        gtk_icon_theme_get_for_display(gdk_display_get_default()), PACKAGE_NAME, NULL, 48, 1,
+        GTK_TEXT_DIR_NONE, 0));
 
     if (logo != NULL) {
         gtk_about_dialog_set_logo(GTK_ABOUT_DIALOG(dialog), logo);

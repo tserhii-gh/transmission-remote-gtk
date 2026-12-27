@@ -31,7 +31,7 @@ enum {
     PROP_FILE_NAME
 };
 
-G_DEFINE_TYPE(TrgCellRendererFileIcon, trg_cell_renderer_file_icon, GTK_TYPE_CELL_RENDERER_PIXBUF)
+G_DEFINE_TYPE(TrgCellRendererFileIcon, trg_cell_renderer_file_icon, GTK_TYPE_CELL_RENDERER)
 #define TRG_CELL_RENDERER_FILE_ICON_GET_PRIVATE(o)                                                 \
     (G_TYPE_INSTANCE_GET_PRIVATE((o), TRG_TYPE_CELL_RENDERER_FILE_ICON,                            \
                                  TrgCellRendererFileIconPrivate))

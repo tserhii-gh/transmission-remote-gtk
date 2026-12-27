@@ -46,14 +46,6 @@ static GdkPixbuf *create_void_pixbuf(int width, int height)
     return p;
 }
 
-static int get_size_in_pixels(GtkIconSize icon_size)
-{
-    int width, height;
-
-    gtk_icon_size_lookup(icon_size, &width, &height);
-    return MAX(width, height);
-}
-
 static IconCache *icon_cache_new(GtkWidget *for_widget, int icon_size)
 {
     IconCache *icon_cache;
@@ -61,8 +53,9 @@ static IconCache *icon_cache_new(GtkWidget *for_widget, int icon_size)
     g_return_val_if_fail(for_widget != NULL, NULL);
 
     icon_cache = g_new0(IconCache, 1);
-    icon_cache->icon_theme = gtk_icon_theme_get_for_screen(gtk_widget_get_screen(for_widget));
-    icon_cache->icon_size = get_size_in_pixels(icon_size);
+    icon_cache->icon_theme =
+        gtk_icon_theme_get_for_display(gtk_widget_get_display(for_widget));
+    icon_cache->icon_size = icon_size;
     icon_cache->cache = g_hash_table_new_full(g_str_hash, g_str_equal, NULL, g_object_unref);
 
     g_hash_table_insert(icon_cache->cache, (void *)VOID_PIXBUF_KEY,
@@ -105,25 +98,20 @@ static const char *_icon_cache_get_icon_key(GIcon *icon)
 static GdkPixbuf *get_themed_icon_pixbuf(GThemedIcon *icon, int size, GtkIconTheme *icon_theme)
 {
     char **icon_names = NULL;
-    GtkIconInfo *icon_info;
+    GtkIconPaintable *icon_paintable;
+    GFile *file;
     GdkPixbuf *pixbuf;
-    GError *error = NULL;
 
     g_object_get(icon, "names", &icon_names, NULL);
 
-    icon_info = gtk_icon_theme_choose_icon(icon_theme, (const char **)icon_names, size, 0);
-    if (icon_info == NULL)
-        icon_info = gtk_icon_theme_lookup_icon(icon_theme, "text-x-generic", size,
-                                               GTK_ICON_LOOKUP_USE_BUILTIN);
+    icon_paintable =
+        gtk_icon_theme_lookup_icon(icon_theme, icon_names[0], (const char **)icon_names,
+                                   size, 1, gtk_widget_get_direction(NULL), 0);
+    file = icon_paintable ? gtk_icon_paintable_get_file(icon_paintable) : NULL;
+    pixbuf = file ? gdk_pixbuf_new_from_file_at_size(g_file_get_path(file), size, size, NULL)
+                  : NULL;
 
-    pixbuf = gtk_icon_info_load_icon(icon_info, &error);
-    if (pixbuf == NULL) {
-        if (error && error->message)
-            g_warning("could not load icon pixbuf: %s\n", error->message);
-        g_clear_error(&error);
-    }
-
-    g_clear_object(&icon_info);
+    g_clear_object(&icon_paintable);
     g_strfreev(icon_names);
 
     return pixbuf;
@@ -183,34 +171,10 @@ static GdkPixbuf *icon_cache_get_mime_type_icon(IconCache *icon_cache, const cha
     return pixbuf;
 }
 
-GdkPixbuf *gtr_get_mime_type_icon(const char *mime_type, GtkIconSize icon_size,
+GdkPixbuf *gtr_get_mime_type_icon(const char *mime_type, int icon_size,
                                   GtkWidget *for_widget)
 {
-    int n;
-
-    switch (icon_size) {
-    case GTK_ICON_SIZE_MENU:
-        n = 1;
-        break;
-    case GTK_ICON_SIZE_SMALL_TOOLBAR:
-        n = 2;
-        break;
-    case GTK_ICON_SIZE_LARGE_TOOLBAR:
-        n = 3;
-        break;
-    case GTK_ICON_SIZE_BUTTON:
-        n = 4;
-        break;
-    case GTK_ICON_SIZE_DND:
-        n = 5;
-        break;
-    case GTK_ICON_SIZE_DIALOG:
-        n = 6;
-        break;
-    default /*GTK_ICON_SIZE_INVALID */:
-        n = 0;
-        break;
-    }
+    int n = icon_size <= 16 ? 1 : icon_size <= 24 ? 2 : icon_size <= 32 ? 3 : 4;
 
     if (icon_cache[n] == NULL)
         icon_cache[n] = icon_cache_new(for_widget, icon_size);

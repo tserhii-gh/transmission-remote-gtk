@@ -38,11 +38,11 @@ G_BEGIN_DECLS
 #define TRG_PERSISTENT_TREE_VIEW_GET_CLASS(obj)                                                    \
     (G_TYPE_INSTANCE_GET_CLASS((obj), TRG_TYPE_PERSISTENT_TREE_VIEW, TrgPersistentTreeViewClass))
 typedef struct {
-    GtkVBox parent;
+    GtkBox parent;
 } TrgPersistentTreeView;
 
 typedef struct {
-    GtkTreeViewClass parent_class;
+    GtkBoxClass parent_class;
 } TrgPersistentTreeViewClass;
 
 GType trg_persistent_tree_view_get_type(void);

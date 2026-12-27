@@ -481,7 +481,9 @@ static GtkFileChooserNative *trg_torrent_add_dialog_generic(GtkWindow *parent, T
         _("Add a Torrent"), parent, GTK_FILE_CHOOSER_ACTION_OPEN, _("_Add"), _("_Cancel"));
     gchar *dir = trg_prefs_get_string(prefs, TRG_PREFS_KEY_LAST_TORRENT_DIR, TRG_PREFS_GLOBAL);
     if (dir) {
-        gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(fc), dir);
+        GFile *folder = g_file_new_for_path(dir);
+        gtk_file_chooser_set_current_folder(GTK_FILE_CHOOSER(fc), folder, NULL);
+        g_object_unref(folder);
         g_free(dir);
     }
 

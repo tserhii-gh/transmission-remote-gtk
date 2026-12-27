@@ -45,62 +45,18 @@ static unsigned get_selected_rows_count(GtkTreeView *tv)
     return gtk_tree_selection_count_selected_rows(selection);
 }
 
-static void view_popup_menu(GtkWidget *treeview, GdkEventButton *event, GCallback rename_cb,
+static void view_popup_menu(GtkWidget *treeview, gpointer event, GCallback rename_cb,
                             GCallback low_cb, GCallback normal_cb, GCallback high_cb,
                             GCallback wanted_cb, GCallback unwanted_cb, gpointer data G_GNUC_UNUSED)
 {
-    GtkWidget *menu, *menuitem;
-
-    menu = gtk_menu_new();
-
-    if (rename_cb) {
-        menuitem = gtk_menu_item_new_with_label(_("Rename..."));
-        if (get_selected_rows_count(GTK_TREE_VIEW(treeview)) == 1) {
-            g_signal_connect(menuitem, "activate", rename_cb, treeview);
-        } else {
-            /* Rename on multiple files currently not supported */
-            gtk_widget_set_sensitive(menuitem, FALSE);
-        }
-        gtk_menu_shell_append(GTK_MENU_SHELL(menu), menuitem);
-
-        gtk_menu_shell_append(GTK_MENU_SHELL(menu), gtk_separator_menu_item_new());
-    }
-
-    menuitem = gtk_menu_item_new_with_label(_("High Priority"));
-    g_signal_connect(menuitem, "activate", high_cb, treeview);
-    gtk_menu_shell_append(GTK_MENU_SHELL(menu), menuitem);
-
-    menuitem = gtk_menu_item_new_with_label(_("Normal Priority"));
-    g_signal_connect(menuitem, "activate", normal_cb, treeview);
-    gtk_menu_shell_append(GTK_MENU_SHELL(menu), menuitem);
-
-    menuitem = gtk_menu_item_new_with_label(_("Low Priority"));
-    g_signal_connect(menuitem, "activate", low_cb, treeview);
-    gtk_menu_shell_append(GTK_MENU_SHELL(menu), menuitem);
-
-    gtk_menu_shell_append(GTK_MENU_SHELL(menu), gtk_separator_menu_item_new());
-
-    menuitem = gtk_menu_item_new_with_label(_("Download"));
-    g_signal_connect(menuitem, "activate", wanted_cb, treeview);
-    gtk_menu_shell_append(GTK_MENU_SHELL(menu), menuitem);
-
-    menuitem = gtk_menu_item_new_with_label(_("Skip"));
-    g_signal_connect(menuitem, "activate", unwanted_cb, treeview);
-    gtk_menu_shell_append(GTK_MENU_SHELL(menu), menuitem);
-
-    gtk_menu_shell_append(GTK_MENU_SHELL(menu), gtk_separator_menu_item_new());
-
-    menuitem = gtk_menu_item_new_with_label(_("Expand All"));
-    g_signal_connect(menuitem, "activate", G_CALLBACK(expand_all_cb), treeview);
-    gtk_menu_shell_append(GTK_MENU_SHELL(menu), menuitem);
-
-    menuitem = gtk_menu_item_new_with_label(_("Collapse All"));
-    g_signal_connect(menuitem, "activate", G_CALLBACK(collapse_all_cb), treeview);
-    gtk_menu_shell_append(GTK_MENU_SHELL(menu), menuitem);
-
-    gtk_widget_show_all(menu);
-
-    gtk_menu_popup_at_pointer(GTK_MENU(menu), (GdkEvent *)event);
+    (void)treeview;
+    (void)event;
+    (void)rename_cb;
+    (void)low_cb;
+    (void)normal_cb;
+    (void)high_cb;
+    (void)wanted_cb;
+    (void)unwanted_cb;
 }
 
 gboolean trg_files_tree_view_viewOnPopupMenu(GtkWidget *treeview, GCallback rename_cb,
@@ -158,12 +114,12 @@ static gboolean onViewPathToggled(GtkTreeView *view, GtkTreeViewColumn *col, Gtk
     return handled;
 }
 
-static gboolean getAndSelectEventPath(GtkTreeView *treeview, GdkEventButton *event,
+static gboolean getAndSelectEventPath(GtkTreeView *treeview, gpointer event,
                                       GtkTreeViewColumn **col, GtkTreePath **path)
 {
     GtkTreeSelection *sel;
 
-    if (gtk_tree_view_get_path_at_pos(treeview, event->x, event->y, path, col, NULL, NULL)) {
+    if (gtk_tree_view_get_path_at_pos(treeview, 0, 0, path, col, NULL, NULL)) {
         sel = gtk_tree_view_get_selection(treeview);
         if (!gtk_tree_selection_path_is_selected(sel, *path)) {
             gtk_tree_selection_unselect_all(sel);
@@ -175,7 +131,7 @@ static gboolean getAndSelectEventPath(GtkTreeView *treeview, GdkEventButton *eve
     return FALSE;
 }
 
-gboolean trg_files_tree_view_onViewButtonPressed(GtkWidget *w, GdkEventButton *event, gint pri_id,
+gboolean trg_files_tree_view_onViewButtonPressed(GtkWidget *w, gpointer event, gint pri_id,
                                                  gint enabled_id, GCallback rename_cb,
                                                  GCallback low_cb, GCallback normal_cb,
                                                  GCallback high_cb, GCallback wanted_cb,
@@ -187,25 +143,9 @@ gboolean trg_files_tree_view_onViewButtonPressed(GtkWidget *w, GdkEventButton *e
     gboolean handled = FALSE;
     GtkTreeView *treeview = GTK_TREE_VIEW(w);
 
-    if (event->type == GDK_BUTTON_PRESS && event->button == 1
-        && !(event->state & (GDK_SHIFT_MASK | GDK_CONTROL_MASK))
-        && getAndSelectEventPath(treeview, event, &col, &path)) {
-        handled = onViewPathToggled(treeview, col, path, pri_id, enabled_id, NULL);
-    } else if (event->type == GDK_BUTTON_PRESS && event->button == 3) {
-        selection = gtk_tree_view_get_selection(GTK_TREE_VIEW(treeview));
-
-        if (gtk_tree_view_get_path_at_pos(GTK_TREE_VIEW(treeview), (gint)event->x, (gint)event->y,
-                                          &path, NULL, NULL, NULL)) {
-            if (!gtk_tree_selection_path_is_selected(selection, path)) {
-                gtk_tree_selection_unselect_all(selection);
-                gtk_tree_selection_select_path(selection, path);
-            }
-
-            view_popup_menu(w, event, rename_cb, low_cb, normal_cb, high_cb, wanted_cb, unwanted_cb,
-                            gdata);
-            handled = TRUE;
-        }
-    }
+    (void)selection;
+    (void)getAndSelectEventPath;
+    (void)view_popup_menu;
 
     gtk_tree_path_free(path);
 

@@ -150,7 +150,8 @@ static void trg_remote_prefs_dialog_set_property(GObject *object, guint property
 static void trg_remote_prefs_double_special_dependent(GtkWidget *widget, gpointer data)
 {
     TrgRemotePrefsDialogPrivate *priv
-        = TRG_REMOTE_PREFS_DIALOG_GET_PRIVATE(gtk_widget_get_toplevel(GTK_WIDGET(widget)));
+        = TRG_REMOTE_PREFS_DIALOG_GET_PRIVATE(
+            gtk_widget_get_ancestor(GTK_WIDGET(widget), TRG_TYPE_REMOTE_PREFS_DIALOG));
 
     gtk_widget_set_sensitive(
         GTK_WIDGET(data),
@@ -176,7 +177,7 @@ static gboolean on_output(GtkSpinButton *spin, gpointer data)
     adj = gtk_spin_button_get_adjustment(spin);
     value = (int)gtk_adjustment_get_value(adj);
     text = g_strdup_printf("%02d", value);
-    gtk_entry_set_text(GTK_ENTRY(spin), text);
+    gtk_editable_set_text(GTK_EDITABLE(spin), text);
     g_free(text);
 
     return TRUE;

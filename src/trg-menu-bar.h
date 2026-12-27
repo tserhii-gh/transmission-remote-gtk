@@ -37,18 +37,18 @@ G_BEGIN_DECLS
 #define TRG_MENU_BAR_GET_CLASS(obj)                                                                \
     (G_TYPE_INSTANCE_GET_CLASS((obj), TRG_TYPE_MENU_BAR, TrgMenuBarClass))
 typedef struct {
-    GtkMenuBar parent;
+    GtkBox parent;
 } TrgMenuBar;
 
 typedef struct {
-    GtkMenuBarClass parent_class;
+    GtkBoxClass parent_class;
 } TrgMenuBarClass;
 
 GType trg_menu_bar_get_type(void);
 
 TrgMenuBar *trg_menu_bar_new(TrgMainWindow *win, TrgPrefs *prefs, TrgTorrentTreeView *ttv,
-                             GtkAccelGroup *accel_group);
-GtkWidget *trg_menu_bar_item_new(GtkMenuShell *shell, const gchar *text, gboolean sensitive);
+                             gpointer accel_group);
+GtkWidget *trg_menu_bar_item_new(gpointer shell, const gchar *text, gboolean sensitive);
 
 G_END_DECLS
 void trg_menu_bar_torrent_actions_sensitive(TrgMenuBar *mb, gboolean sensitive);

@@ -92,7 +92,7 @@ static void trg_file_rename_response_cb(GtkDialog *dlg, gint res_id, gpointer da
         g_free(priv->orig_path);
         json_array_unref(priv->ids);
     }
-    gtk_widget_destroy(GTK_WIDGET(dlg));
+    gtk_window_destroy(GTK_WINDOW(dlg));
 }
 
 static void location_changed(GtkComboBox *w, gpointer data)
@@ -158,13 +158,19 @@ static GObject *trg_file_rename_dialog_constructor(GType type, guint n_construct
     gtk_widget_set_sensitive(priv->rename_button,
                              gtk_entry_buffer_get_length(priv->name_entry_buf));
 
-    gtk_container_set_border_width(GTK_CONTAINER(object), GUI_PAD);
+    gtk_widget_set_margin_start(GTK_WIDGET(object), GUI_PAD);
+    gtk_widget_set_margin_end(GTK_WIDGET(object), GUI_PAD);
+    gtk_widget_set_margin_top(GTK_WIDGET(object), GUI_PAD);
+    gtk_widget_set_margin_bottom(GTK_WIDGET(object), GUI_PAD);
 
     gtk_dialog_set_default_response(GTK_DIALOG(object), GTK_RESPONSE_ACCEPT);
 
-    gtk_container_set_border_width(GTK_CONTAINER(t), GUI_PAD);
+    gtk_widget_set_margin_start(t, GUI_PAD);
+    gtk_widget_set_margin_end(t, GUI_PAD);
+    gtk_widget_set_margin_top(t, GUI_PAD);
+    gtk_widget_set_margin_bottom(t, GUI_PAD);
 
-    gtk_box_pack_start(GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(object))), t, TRUE, TRUE, 0);
+    gtk_box_append(GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(object))), t);
 
     target_id = trg_files_model_get_torrent_id(TRG_FILES_MODEL(model));
     priv->ids = json_array_new();

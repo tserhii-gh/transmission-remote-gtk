@@ -34,9 +34,10 @@ glib_min = 'GLIB_VERSION_@0@_@1@'.format(maj_min[0], maj_min[1])
 glib_min_def = '-DGLIB_VERSION_MIN_REQUIRED=@0@'.format(glib_min)
 
 add_project_arguments(glib_min_def, glib_max_def, language: 'c')
+add_project_arguments('-include', meson.project_source_root() / 'src/gtk4-compat.h', language: 'c')
 
 # required dependencies
-gtk_dep     = dependency('gtk+-3.0', version: '>= 3.22')
+gtk_dep     = dependency('gtk4', version: '>= 4.10')
 gio_dep     = dependency('gio-2.0', version: glib_version_str)
 glib_dep    = dependency('glib-2.0', version: glib_version_str)
 json_dep    = dependency('json-glib-1.0', version: '>= 1.2.8')
@@ -92,9 +93,7 @@ flags = ['-funsigned-char',
          '-Werror=pointer-arith',
          '-Werror=init-self',
          '-Werror=missing-include-dirs',
-         '-Werror=date-time',
-         '-Wdeprecated-declarations',
-         '-Wdeprecated']
+         '-Werror=date-time']
 
 cflags = cc.get_supported_arguments(flags)
 add_project_arguments(cflags, language: 'c')

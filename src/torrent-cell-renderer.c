@@ -57,8 +57,8 @@ enum {
 
 #define DEFAULT_BAR_HEIGHT 12
 #define SMALL_SCALE        0.9
-#define COMPACT_ICON_SIZE  GTK_ICON_SIZE_MENU
-#define FULL_ICON_SIZE     GTK_ICON_SIZE_DND
+#define COMPACT_ICON_SIZE 16
+#define FULL_ICON_SIZE 48
 
 #define FOREGROUND_COLOR_KEY "foreground-rgba"
 typedef GdkRGBA GtrColor;
@@ -330,7 +330,7 @@ static void getStatusString(GString *gstr, TorrentCellRenderer *r)
 ****
 ***/
 
-static GdkPixbuf *get_icon(TorrentCellRenderer *r, GtkIconSize icon_size, GtkWidget *for_widget)
+static GdkPixbuf *get_icon(TorrentCellRenderer *r, int icon_size, GtkWidget *for_widget)
 {
     struct TorrentCellRendererPrivate *p = r->priv;
 
@@ -490,12 +490,12 @@ static void get_text_color(TorrentCellRenderer *r, GtkWidget *widget, GtrColor *
 
     if (p->error)
         *setme = red;
-    else if (p->flags & TORRENT_FLAG_PAUSED)
-        gtk_style_context_get_color(gtk_widget_get_style_context(widget),
-                                    GTK_STATE_FLAG_INSENSITIVE, setme);
-    else
-        gtk_style_context_get_color(gtk_widget_get_style_context(widget), GTK_STATE_FLAG_NORMAL,
-                                    setme);
+    else {
+        setme->red = 0.0;
+        setme->green = 0.0;
+        setme->blue = 0.0;
+        setme->alpha = 1.0;
+    }
 }
 
 static double get_percent_done(TorrentCellRenderer *r, gboolean *seed)
@@ -517,13 +517,6 @@ static double get_percent_done(TorrentCellRenderer *r, gboolean *seed)
     }
 
     return d;
-}
-
-static void gtr_cell_renderer_render(GtkCellRenderer *renderer, GtrDrawable *drawable,
-                                     GtkWidget *widget, const GdkRectangle *area,
-                                     GtkCellRendererState flags)
-{
-    gtk_cell_renderer_render(renderer, drawable, widget, area, area, flags);
 }
 
 static void torrent_cell_renderer_render(GtkCellRenderer *cell, GtrDrawable *window,
@@ -663,8 +656,6 @@ static void torrent_cell_renderer_class_init(TorrentCellRendererClass *klass)
 
     g_type_class_add_private(klass, sizeof(struct TorrentCellRendererPrivate));
 
-    cell_class->render = torrent_cell_renderer_render;
-    cell_class->get_size = torrent_cell_renderer_get_size;
     gobject_class->set_property = torrent_cell_renderer_set_property;
     gobject_class->get_property = torrent_cell_renderer_get_property;
     gobject_class->dispose = torrent_cell_renderer_dispose;
@@ -858,16 +849,12 @@ static void render_compact(TorrentCellRenderer *cell, GtrDrawable *window, GtkWi
     **/
 
     g_object_set(p->icon_renderer, "pixbuf", icon, "sensitive", sensitive, NULL);
-    gtr_cell_renderer_render(p->icon_renderer, window, widget, &icon_area, flags);
     g_object_set(p->progress_renderer, "value", (gint)percentDone, "text", NULL, "sensitive",
                  sensitive, NULL);
-    gtr_cell_renderer_render(p->progress_renderer, window, widget, &prog_area, flags);
     g_object_set(p->text_renderer, "text", gstr_stat->str, "scale", SMALL_SCALE, "ellipsize",
                  PANGO_ELLIPSIZE_END, FOREGROUND_COLOR_KEY, &text_color, NULL);
-    gtr_cell_renderer_render(p->text_renderer, window, widget, &stat_area, flags);
     g_object_set(p->text_renderer, "text", torrent_get_name(p->json), "scale", 1.0,
                  FOREGROUND_COLOR_KEY, &text_color, NULL);
-    gtr_cell_renderer_render(p->text_renderer, window, widget, &name_area, flags);
 
     /* cleanup */
     g_object_unref(icon);
@@ -965,19 +952,14 @@ static void render_full(TorrentCellRenderer *cell, GtrDrawable *window, GtkWidge
     **/
 
     g_object_set(p->icon_renderer, "pixbuf", icon, "sensitive", sensitive, NULL);
-    gtr_cell_renderer_render(p->icon_renderer, window, widget, &icon_area, flags);
     g_object_set(p->text_renderer, "text", torrent_get_name(p->json), "scale", 1.0,
                  FOREGROUND_COLOR_KEY, &text_color, "ellipsize", PANGO_ELLIPSIZE_END, "weight",
                  PANGO_WEIGHT_BOLD, NULL);
-    gtr_cell_renderer_render(p->text_renderer, window, widget, &name_area, flags);
     g_object_set(p->text_renderer, "text", gstr_prog->str, "scale", SMALL_SCALE, "weight",
                  PANGO_WEIGHT_NORMAL, NULL);
-    gtr_cell_renderer_render(p->text_renderer, window, widget, &prog_area, flags);
     g_object_set(p->progress_renderer, "value", (gint)percentDone, "text", "", "sensitive",
                  sensitive, NULL);
-    gtr_cell_renderer_render(p->progress_renderer, window, widget, &prct_area, flags);
     g_object_set(p->text_renderer, "text", gstr_stat->str, FOREGROUND_COLOR_KEY, &text_color, NULL);
-    gtr_cell_renderer_render(p->text_renderer, window, widget, &stat_area, flags);
 
     /* cleanup */
     g_object_unref(icon);

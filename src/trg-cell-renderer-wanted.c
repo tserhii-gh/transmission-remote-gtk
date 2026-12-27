@@ -33,7 +33,7 @@ enum {
     PROP_WANTED_VALUE
 };
 
-G_DEFINE_TYPE(TrgCellRendererWanted, trg_cell_renderer_wanted, GTK_TYPE_CELL_RENDERER_TOGGLE)
+G_DEFINE_TYPE(TrgCellRendererWanted, trg_cell_renderer_wanted, GTK_TYPE_CELL_RENDERER)
 #define TRG_CELL_RENDERER_WANTED_GET_PRIVATE(o)                                                    \
     (G_TYPE_INSTANCE_GET_PRIVATE((o), TRG_TYPE_CELL_RENDERER_WANTED, TrgCellRendererWantedPrivate))
 typedef struct _TrgCellRendererWantedPrivate TrgCellRendererWantedPrivate;

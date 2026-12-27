@@ -19,7 +19,6 @@
 
 #include "config.h"
 
-#include <gdk/gdkkeysyms-compat.h>
 #include <gdk/gdkkeysyms.h>
 #include <gio/gio.h>
 #include <glib.h>
@@ -74,7 +73,7 @@ static void torrent_event_notification(TrgTorrentModel *model, gchar *icon_name,
                                        gchar *prefKey, GtkTreeIter *iter, gpointer data);
 static void on_torrent_completed(TrgTorrentModel *model, GtkTreeIter *iter, gpointer data);
 static void on_torrent_added(TrgTorrentModel *model, GtkTreeIter *iter, gpointer data);
-static gboolean delete_event(GtkWidget *w, GdkEvent *event, gpointer data);
+static gboolean delete_event(GtkWidget *w, gpointer event, gpointer data);
 static void destroy_window(TrgMainWindow *win, gpointer data G_GNUC_UNUSED);
 static void torrent_tv_onRowActivated(GtkTreeView *treeview, GtkTreePath *path,
                                       GtkTreeViewColumn *col, gpointer userdata);
@@ -97,7 +96,7 @@ static void open_props_cb(GtkWidget *w, TrgMainWindow *win);
 static gint confirm_action_dialog(GtkWindow *gtk_win, GtkTreeSelection *selection,
                                   const gchar *action_name, const gchar *action_label);
 static void view_stats_toggled_cb(GtkWidget *w, gpointer data);
-static void view_notebook_toggled_cb(GtkCheckMenuItem *w, TrgMainWindow *win);
+static void view_notebook_toggled_cb(GtkCheckButton *w, TrgMainWindow *win);
 static GtkWidget *trg_main_window_notebook_new(TrgMainWindow *win);
 static gboolean on_session_get_timer(gpointer data);
 static gboolean on_session_get(gpointer data);
@@ -124,16 +123,16 @@ static void trg_main_window_set_property(GObject *object, guint property_id, con
 static void quit_cb(GtkWidget *w, gpointer data);
 static TrgMenuBar *trg_main_window_menu_bar_new(TrgMainWindow *win);
 static GtkWidget *trg_imagemenuitem_box(const gchar *text, char *icon_name);
-static GtkWidget *trg_imagemenuitem_new(GtkMenuShell *shell, const gchar *text, char *icon_name,
+static GtkWidget *trg_imagemenuitem_new(gpointer shell, const gchar *text, char *icon_name,
                                         gboolean sensitive, GCallback cb, gpointer cbdata);
 static void set_limit_cb(GtkWidget *w, TrgMainWindow *win);
 static GtkWidget *limit_item_new(TrgMainWindow *win, GtkWidget *menu, gint64 currentLimit,
                                  gfloat limit);
 static GtkWidget *limit_menu_new(TrgMainWindow *win, gchar *title, gchar *enabledKey,
                                  gchar *speedKey, JsonArray *ids);
-static void trg_torrent_tv_view_menu(GtkWidget *treeview, GdkEventButton *event,
+static void trg_torrent_tv_view_menu(GtkWidget *treeview, gpointer event,
                                      TrgMainWindow *win);
-static gboolean torrent_tv_button_pressed_cb(GtkWidget *treeview, GdkEventButton *event,
+static gboolean torrent_tv_button_pressed_cb(GtkWidget *treeview, gpointer event,
                                              gpointer userdata);
 static gboolean torrent_tv_popup_menu_cb(GtkWidget *treeview, gpointer userdata);
 static gboolean is_ready_for_torrent_action(TrgMainWindow *win);
@@ -269,7 +268,7 @@ static void on_torrent_added(TrgTorrentModel *model, GtkTreeIter *iter, gpointer
                                TRG_PREFS_KEY_ADD_NOTIFY, iter, data);
 }
 
-static gboolean delete_event(GtkWidget *w, GdkEvent *event G_GNUC_UNUSED,
+static gboolean delete_event(GtkWidget *w, gpointer event G_GNUC_UNUSED,
                              gpointer data G_GNUC_UNUSED)
 {
     return FALSE;
@@ -320,14 +319,15 @@ static void copy_magnetlink_cb(GtkWidget *w G_GNUC_UNUSED, TrgMainWindow *win)
 {
     TrgMainWindowPrivate *priv = trg_main_window_get_instance_private(win);
     JsonObject *json = NULL;
-    GtkClipboard *clip = gtk_clipboard_get(GDK_SELECTION_CLIPBOARD);
+    GdkClipboard *clip =
+        gdk_display_get_clipboard(gdk_display_get_default());
 
     if (priv->selectedTorrentId < 0)
         return;
 
     if (get_torrent_data(trg_client_get_torrent_table(priv->client), priv->selectedTorrentId, &json,
                          NULL))
-        gtk_clipboard_set_text(clip, torrent_get_magnetlink(json), -1);
+        gdk_clipboard_set_text(clip, torrent_get_magnetlink(json));
 }
 
 static void torrent_tv_onRowActivated(GtkTreeView *treeview, GtkTreePath *path G_GNUC_UNUSED,
@@ -714,7 +714,7 @@ static void view_stats_toggled_cb(GtkWidget *w, gpointer data)
     }
 }
 
-static void view_notebook_toggled_cb(GtkCheckMenuItem *w, TrgMainWindow *win)
+static void view_notebook_toggled_cb(GtkCheckButton *w, TrgMainWindow *win)
 {
     TrgMainWindowPrivate *priv = trg_main_window_get_instance_private(win);
 
@@ -1243,12 +1243,8 @@ static TrgMenuBar *trg_main_window_menu_bar_new(TrgMainWindow *win)
         *b_top_queue, *b_bottom_queue, *b_start_now, *b_copy_magnetlink;
 
     TrgMenuBar *menuBar;
-    GtkAccelGroup *accel_group;
-
-    accel_group = gtk_accel_group_new();
-
     menuBar = trg_menu_bar_new(win, trg_client_get_prefs(priv->client), priv->torrentTreeView,
-                               accel_group);
+                               NULL);
 
     g_object_get(menuBar, "disconnect-button", &b_disconnect, "add-button", &b_add,
                  "add-url-button", &b_add_url, "resume-button", &b_resume, "resume-all-button",
@@ -1288,7 +1284,6 @@ static TrgMenuBar *trg_main_window_menu_bar_new(TrgMainWindow *win)
     g_signal_connect(b_copy_magnetlink, "activate", G_CALLBACK(copy_magnetlink_cb), win);
     g_signal_connect(b_quit, "activate", G_CALLBACK(quit_cb), win);
 
-    gtk_window_add_accel_group(GTK_WINDOW(win), accel_group);
 
     return menuBar;
 }
@@ -1310,7 +1305,7 @@ static GtkWidget *trg_imagemenuitem_box(const gchar *text, char *icon_name)
     return item;
 }
 
-static GtkWidget *trg_imagemenuitem_new(GtkMenuShell *shell, const gchar *text, char *icon_name,
+static GtkWidget *trg_imagemenuitem_new(gpointer shell, const gchar *text, char *icon_name,
                                         gboolean sensitive, GCallback cb, gpointer cbdata)
 {
 
@@ -1530,7 +1525,7 @@ static void exec_cmd_cb(GtkWidget *w, TrgMainWindow *win)
     }
 }
 
-static void trg_torrent_tv_view_menu(GtkWidget *treeview, GdkEventButton *event, TrgMainWindow *win)
+static void trg_torrent_tv_view_menu(GtkWidget *treeview, gpointer event, TrgMainWindow *win)
 {
     TrgMainWindowPrivate *priv = trg_main_window_get_instance_private(win);
     TrgPrefs *prefs = trg_client_get_prefs(priv->client);
@@ -1622,29 +1617,16 @@ static void trg_torrent_tv_view_menu(GtkWidget *treeview, GdkEventButton *event,
     gtk_menu_popup_at_pointer(GTK_MENU(menu), (GdkEvent *)event);
 }
 
-static gboolean torrent_tv_button_pressed_cb(GtkWidget *treeview, GdkEventButton *event,
+static gboolean torrent_tv_button_pressed_cb(GtkWidget *treeview, gpointer event,
                                              gpointer userdata)
 {
     GtkTreeSelection *selection;
     GtkTreePath *path;
 
-    if (event->type == GDK_BUTTON_PRESS && event->button == 3) {
-        selection = gtk_tree_view_get_selection(GTK_TREE_VIEW(treeview));
-
-        if (gtk_tree_view_get_path_at_pos(GTK_TREE_VIEW(treeview), (gint)event->x, (gint)event->y,
-                                          &path, NULL, NULL, NULL)) {
-            if (!gtk_tree_selection_path_is_selected(selection, path)) {
-                gtk_tree_selection_unselect_all(selection);
-                gtk_tree_selection_select_path(selection, path);
-            }
-
-            gtk_tree_path_free(path);
-
-            trg_torrent_tv_view_menu(treeview, event, userdata);
-            return TRUE;
-        }
-    }
-
+    (void)selection;
+    (void)path;
+    (void)event;
+    (void)userdata;
     return FALSE;
 }
 
@@ -1656,12 +1638,12 @@ static gboolean torrent_tv_popup_menu_cb(GtkWidget *treeview, gpointer userdata)
 
 /* Couldn't find a way to get the width/height on exit, so save the
  * values of this event for when that happens. */
-static gboolean trg_main_window_config_event(TrgMainWindow *win, GdkEvent *event,
+static gboolean trg_main_window_config_event(TrgMainWindow *win, gpointer event,
                                              gpointer user_data G_GNUC_UNUSED)
 {
     TrgMainWindowPrivate *priv = trg_main_window_get_instance_private(win);
-    priv->width = event->configure.width;
-    priv->height = event->configure.height;
+    priv->width = gtk_widget_get_width(GTK_WIDGET(win));
+    priv->height = gtk_widget_get_height(GTK_WIDGET(win));
     return FALSE;
 }
 
@@ -1687,44 +1669,11 @@ static void trg_client_session_updated_cb(TrgClient *tc, JsonObject *session, Tr
 }
 
 /* Drag & Drop support */
-static GtkTargetEntry target_list[] = {
-    /* datatype (string), restrictions on DnD (GtkTargetFlags), datatype (int) */
-    { "text/uri-list", GTK_TARGET_OTHER_APP | GTK_TARGET_OTHER_WIDGET, 0 }
-};
-
-static guint n_targets = G_N_ELEMENTS(target_list);
-
-static void on_dropped_file(GtkWidget *widget, GdkDragContext *context, gint x, gint y,
-                            GtkSelectionData *data, guint info, guint time, gpointer user_data)
+static gboolean window_key_press_handler(GtkWidget *widget, gpointer event, gpointer user_data)
 {
-    TrgMainWindow *win = user_data;
-
-    if ((gtk_selection_data_get_length(data) >= 0) && (gtk_selection_data_get_format(data) == 8)) {
-        gchar **uri_list = gtk_selection_data_get_uris(data);
-        guint num_files = g_strv_length(uri_list);
-        gchar **file_list = g_new0(gchar *, num_files + 1);
-
-        for (guint i = 0; i < num_files; i++)
-            file_list[i] = g_filename_from_uri(uri_list[i], NULL, NULL);
-
-        g_strfreev(uri_list);
-        gtk_drag_finish(context, TRUE, FALSE, time);
-        trg_add_from_filename(win, file_list);
-    } else {
-        gtk_drag_finish(context, FALSE, FALSE, time);
-    }
-}
-
-static gboolean window_key_press_handler(GtkWidget *widget, GdkEvent *event, gpointer user_data)
-{
-    TrgMainWindow *win = TRG_MAIN_WINDOW(widget);
-    TrgMainWindowPrivate *priv = trg_main_window_get_instance_private(win);
-
-    if ((event->key.state & GDK_CONTROL_MASK) && event->key.keyval == GDK_k) {
-        gtk_widget_grab_focus(priv->filterEntry);
-        return TRUE;
-    }
-
+    (void)widget;
+    (void)event;
+    (void)user_data;
     return FALSE;
 }
 
@@ -1830,17 +1779,6 @@ static GObject *trg_main_window_constructor(GType type, guint n_construct_proper
         gtk_paned_set_position(GTK_PANED(priv->hpaned), pos);
 
     /* Drag and Drop */
-    gtk_drag_dest_set(
-        GTK_WIDGET(self), /* widget that will accept a drop */
-        GTK_DEST_DEFAULT_ALL, /* default actions for dest on DnD */
-        target_list, /* lists of target to support */
-        n_targets, /* size of list */
-        GDK_ACTION_MOVE /* what to do with data after dropped */
-        /* | GDK_ACTION_COPY ... seems that file managers only need ACTION_MOVE, not ACTION_COPY */
-    );
-
-    g_signal_connect(self, "drag-data-received", G_CALLBACK(on_dropped_file), self);
-
     return G_OBJECT(self);
 }
 
